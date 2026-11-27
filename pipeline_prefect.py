@@ -1,6 +1,7 @@
 """Pipeline Prefect pour le projet Churn."""
 
 import argparse
+import os
 import subprocess  # nosec B404
 import sys
 
@@ -17,6 +18,7 @@ from model_pipeline import (
 
 DATA_PATH = "Churn_Modelling.csv"
 MODEL_PATH = "classifier.joblib"
+REPO_URL = "https://github.com/yasminemaatougui/mlops_projet.git"
 
 # On ne scanne que nos 3 fichiers (consigne de l'atelier)
 FILES = ["model_pipeline.py", "main.py", "pipeline_prefect.py"]
@@ -26,6 +28,18 @@ def run_cmd(cmd):
     logger = get_run_logger()
     logger.info("Execution : %s", " ".join(cmd))
     subprocess.run(cmd, check=True)  # nosec B603
+
+
+# ---------- TASKS : git ----------
+@task(name="Recuperer le projet Git")
+def git_clone():
+    logger = get_run_logger()
+    if not os.path.exists(".git"):
+        logger.info("Clonage du repo : %s", REPO_URL)
+        run_cmd(["git", "clone", REPO_URL, "."])
+    else:
+        logger.info("Repo deja present, mise a jour (git pull)")
+        run_cmd(["git", "pull"])
 
 
 # ---------- TASKS : dependances ----------
@@ -126,6 +140,7 @@ def evaluate_flow():
 
 @flow(name="all")
 def all_flow():
+    git_clone()
     install_dependencies()
     format_code()
     check_quality()
